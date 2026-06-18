@@ -1,0 +1,35 @@
+# render.yaml — Render 自动化部署配置
+# 文档: https://render.com/docs/yaml
+
+services:
+  # ── 后端服务（Web + WebSocket）─────────────────────────────
+  - type: web
+    name: superfarm-backend
+    env: node
+    region: oregon          # 可选: singapore / frankfurt / toronto
+    plan: free             # 免费层
+
+    # GitHub 自动部署
+    autoDeploy: true
+
+    # 构建
+    buildCommand: npm install && npm run build
+    # 前端构建产物由后端托管（server.ts 中 express.static）
+    startCommand: npm start
+
+    # 健康检查
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: ORIGIN
+        # ⚠️  部署后请替换为你的实际域名，例如：
+        #     value: https://your-app.onrender.com
+        #     或者在 Render Dashboard 中手动设置
+        sync: false
+
+    # 端口（Express 监听 PORT 环境变量）
+    # 已在 envVars 中声明 PORT=4000

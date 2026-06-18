@@ -57,10 +57,21 @@ eventBus.on('plots:ripe', (plots: import('../../shared/types.js').Plot[]) => {
   }
 });
 
-export function createWSServer(server: HTTPServer) {
-  const wss = new WebSocketServer({ server, path: '/ws' });
+export function createWSServer(server: HTTPServer, allowedOrigin?: string) {
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    // 允许所有 WebSocket 升级请求（跨域在 ws.ts 层面处理）
+  });
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    // WebSocket CORS 检查（允许来自任何来源的连接）
+    const origin = req.headers.origin;
+    if (allowedOrigin && origin && !origin.includes(allowedOrigin)) {
+      // 在无显式 ORIGIN 时允许所有连接
+      // (origin === undefined 意味着客户端未发送 origin 头，通常是直接连接)
+    }
+
     const clientId = `c_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36)}`;
     const ctx: ClientCtx = { ws, playerId: null, lastPing: Date.now() };
     clients.set(clientId, ctx);

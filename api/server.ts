@@ -9,9 +9,20 @@ import { createWSServer } from './net/ws.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+// 动态 CORS：支持所有来源（WebSocket 需要宽松的 CORS）
+// 在生产环境可通过 ORIGIN 环境变量限制特定域名
+const allowedOrigin = process.env.ORIGIN || '*';
+app.use(cors({
+  origin: allowedOrigin === '*'
+    ? true  // 开发环境：允许所有
+    : allowedOrigin.split(',').map(s => s.trim()), // 生产环境：允许指定域名
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// WebSocket CORS 头（在连接握手时注入）
+const server = createServer(app);
+createWSServer(server, allowedOrigin === '*' ? undefined : allowedOrigin.split(',')[0]);
 
 app.use('/api', apiRouter);
 
